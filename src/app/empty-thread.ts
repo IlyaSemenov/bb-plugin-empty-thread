@@ -148,6 +148,7 @@ async function waitUntilReady(sdk: EmptyThreadSdk, environmentId: string): Promi
         )
       case "creating":
       case "provisioning":
+        // No time limit: one could give up on a healthy environment before it is ready.
         await new Promise(resolve => setTimeout(resolve, ENVIRONMENT_POLL_MS))
     }
   }

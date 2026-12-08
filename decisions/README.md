@@ -3,6 +3,7 @@
 ## Environment
 
 - [Creating the environment before the thread](environment/created-first.md): the project checkout's environment, or a new one with a user hold, ready before the thread joins it, rather than letting bb provision it with the first message.
+- [Waiting for a created environment](environment/unlimited-wait.md): until bb reports a result, rather than up to a time limit.
 
 ## Thread
 
