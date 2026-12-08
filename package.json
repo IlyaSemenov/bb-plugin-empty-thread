@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-empty-thread",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Plugin for the bb agentic IDE: create threads without sending an initial message to an agent.",
   "keywords": [
