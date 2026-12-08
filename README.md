@@ -30,6 +30,8 @@ The button does not send the text you typed in the New thread composer: it stays
   The worktree stays until you delete it, with `bb environment delete <id>`: archiving or deleting the thread keeps it, unlike a worktree that bb creates for a thread's first message.
   [get-bb/bb#9065](https://github.com/get-bb/bb/issues/9065) asks bb to let such a worktree go away with its last thread.
   Its branch is named after its environment id.
+  If the bb window reloads or closes while the worktree is being set up, no thread opens, but its environment stays, whether the setup succeeds or fails.
+  If you don't need it, find it with `bb environment list --project <project id> --held-by user` and delete it once its status is `ready` or `error`.
 - **Existing worktree** (under Worktree), or **Reuse**: the thread joins that worktree or environment, with its files and branch.
 
 Some environment providers cannot set up an environment before a thread exists: choose a worktree or reuse an environment instead.
@@ -40,5 +42,7 @@ Before you send the first message, check the permission mode and, if your model 
 
 Creating a thread on a new machine is not supported.
 
-If bb shows that it could not finish the thread, store the thread's model with `bb thread update <thread id> --model <model>`, adding `--reasoning-level <level>` if you chose one.
-Then check its queue with `bb thread queue list <thread id> --json`: if it holds exactly one message with `"originPluginId": "empty-thread"` and the text "Empty thread", the placeholder, which never sends by itself, delete it with `bb thread queue delete <thread id> <message id>`; otherwise, leave the queue as it is.
+If bb shows that it could not finish the thread, or the thread keeps a scheduled "Empty thread" message, check its queue with `bb thread queue list <thread id> --json`.
+Continue only if exactly one message has the `originPluginId` `"empty-thread"` and only the text "Empty thread", and that message's `state` is `scheduled`, `queued`, or `waiting`: this is the placeholder.
+Store the thread's model with `bb thread update <thread id> --model <model>`, adding `--reasoning-level <level>` if you chose one.
+Then delete the placeholder with `bb thread queue delete <thread id> <message id>`.
