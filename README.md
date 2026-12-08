@@ -35,7 +35,8 @@ The button does not send the text you typed in the New thread composer: it stays
 Some environment providers cannot set up an environment before a thread exists: choose a worktree or reuse an environment instead.
 
 The thread starts with the model and reasoning level you chose.
-Its first message uses the permission mode shown in the thread's own message box, so check it before you send the message.
+The other settings in its message box open with the thread defaults, so they may differ from what you chose.
+Before you send the first message, check the permission mode and, if your model offers Fast mode, its setting in the model picker.
 
 Creating a thread on a new machine is not supported.
 
