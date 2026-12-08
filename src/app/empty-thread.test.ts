@@ -1,5 +1,5 @@
 import type { ComposerSelection } from "@get-bb/plugin-sdk/app"
-import { describe, expect, test, vi } from "vitest"
+import { describe, expect, onTestFinished, test, vi } from "vitest"
 
 import {
   completeEmptyThread,
@@ -187,12 +187,16 @@ describe("createPendingThread", () => {
   })
 
   test("creates a worktree and spawns the thread once it is ready", async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const sdk = createSdk({ environmentStatuses: ["creating", "provisioning", "ready"] })
     sdk.threads.spawn.mockImplementationOnce(async () => {
       expect(sdk.environments.get).toHaveBeenCalledTimes(3)
       return { id: "thr_new" }
     })
-    await createPendingThread(sdk, worktree)
+    await Promise.all([createPendingThread(sdk, worktree), vi.runAllTimersAsync()])
     expect(sdk.environments.list).not.toHaveBeenCalled()
     expect(sdk.environments.experimental_create).toHaveBeenCalledWith({
       projectId: "proj_a",
