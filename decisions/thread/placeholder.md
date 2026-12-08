@@ -4,7 +4,7 @@
 
 ## Chosen design
 
-The plugin spawns the thread with the placeholder scheduled for 2999 (`sendAt`), and deletes it only when the queue holds exactly one message of the plugin and that message has not dispatched.
+The plugin spawns the thread with the placeholder scheduled for 2999 (`sendAt`), and deletes it only when the queue holds exactly one message of the plugin with the placeholder's text and that message has not dispatched.
 
 ```ts
 const thread = await sdk.threads.spawn({
@@ -27,3 +27,5 @@ The placeholder's text, "Empty thread", is what bb shows as the thread's title u
   Combined with the schedule, it adds only the card's reason for the moment between creation and deletion, at the cost of a server handler.
 - **A schedule of days, as `bb thread spawn --send-at 7d` does.**
   It works the same, but a placeholder left behind by a failed deletion starts a turn when the days pass.
+- **Recognizing the placeholder by its schedule too, and deleting it only while it is `scheduled` for 2999.**
+  It rules out a message whose schedule has changed, but a rescheduled placeholder may become due for dispatch: the plugin would leave it in the queue to reach the agent instead of deleting it.

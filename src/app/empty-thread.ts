@@ -19,6 +19,10 @@ export type EmptyThreadSdk = {
 
 type EnvironmentSelection = NonNullable<ComposerSelection["environment"]>
 
+type QueuedMessage = Awaited<
+  ReturnType<EmptyThreadSdk["threads"]["queuedMessages"]["list"]>
+>[number]
+
 /** The environment a new thread joins, and whether it was created for that thread. */
 type ThreadEnvironment = { id: string; created: boolean }
 
@@ -76,7 +80,7 @@ export async function createPendingThread(
 /**
  * Makes a thread that `createPendingThread` created ready for its first message: stores the model and reasoning level of `selection` on the thread, which its first message otherwise fails without, and deletes the placeholder message.
  *
- * Deletes a message only when the thread holds exactly one message of the plugin and it has not dispatched; rejects otherwise, leaving the queue as it is.
+ * Deletes a message only when the thread's queue holds exactly one placeholder, as `isPlaceholder` recognizes it, and it has not dispatched; rejects otherwise, leaving the queue as it is.
  */
 export async function completeEmptyThread(
   sdk: EmptyThreadSdk,
@@ -90,7 +94,7 @@ export async function completeEmptyThread(
     reasoningLevel: selection?.reasoningLevel,
   })
   const messages = await sdk.threads.queuedMessages.list({ threadId })
-  const placeholders = messages.filter(message => message.originPluginId === pluginId)
+  const placeholders = messages.filter(message => isPlaceholder(message, pluginId))
   const placeholder = placeholders[0]
   if (placeholders.length !== 1 || placeholder === undefined) {
     throw new Error(`Expected one placeholder message in the queue, found ${placeholders.length}.`)
@@ -99,6 +103,17 @@ export async function completeEmptyThread(
     throw new Error(`The placeholder message is ${placeholder.state}, not waiting in the queue.`)
   }
   await sdk.threads.queuedMessages.delete({ threadId, queuedMessageId: placeholder.id })
+}
+
+/** Whether a queued message is the placeholder of an empty thread: a message of the plugin that holds the placeholder's text and nothing else. */
+function isPlaceholder(message: QueuedMessage, pluginId: string): boolean {
+  const [part, ...otherParts] = message.content
+  return (
+    message.originPluginId === pluginId &&
+    otherParts.length === 0 &&
+    part?.type === "text" &&
+    part.text === PLACEHOLDER_PROMPT
+  )
 }
 
 /**

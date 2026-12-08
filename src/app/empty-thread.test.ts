@@ -14,7 +14,12 @@ const PLUGIN_ID = "empty-thread"
 function createSdk({
   environmentsAtPath = [] as { id: string }[],
   environmentStatuses = ["ready"] as (string | Error)[],
-  queuedMessages = [] as { id: string; originPluginId: string | null; state: string }[],
+  queuedMessages = [] as {
+    id: string
+    originPluginId: string | null
+    state: string
+    content: { type: "text"; text: string }[]
+  }[],
   spawnError = null as Error | null,
   updateError = null as Error | null,
   deleteError = null as Error | null,
@@ -242,7 +247,12 @@ describe("createPendingThread", () => {
 })
 
 describe("completeEmptyThread", () => {
-  const placeholder = { id: "qmsg_placeholder", originPluginId: PLUGIN_ID, state: "scheduled" }
+  const placeholder = {
+    id: "qmsg_placeholder",
+    originPluginId: PLUGIN_ID,
+    state: "scheduled",
+    content: [{ type: "text" as const, text: PLACEHOLDER_PROMPT }],
+  }
 
   test("stores the model and removes the placeholder", async () => {
     const sdk = createSdk({ queuedMessages: [placeholder] })
@@ -269,6 +279,16 @@ describe("completeEmptyThread", () => {
     expect(sdk.threads.queuedMessages.delete).not.toHaveBeenCalled()
   })
 
+  // A rescheduled placeholder may become due for dispatch, so the plugin removes it in any undispatched state.
+  test.each(["queued", "waiting"])("removes a placeholder that is %s", async state => {
+    const sdk = createSdk({ queuedMessages: [{ ...placeholder, state }] })
+    await completeEmptyThread(sdk, PLUGIN_ID, "thr_new", worktree)
+    expect(sdk.threads.queuedMessages.delete).toHaveBeenCalledWith({
+      threadId: "thr_new",
+      queuedMessageId: "qmsg_placeholder",
+    })
+  })
+
   test("leaves a placeholder that is dispatching", async () => {
     const sdk = createSdk({ queuedMessages: [{ ...placeholder, state: "claimed" }] })
     await expect(completeEmptyThread(sdk, PLUGIN_ID, "thr_new", worktree)).rejects.toThrow(
@@ -279,6 +299,16 @@ describe("completeEmptyThread", () => {
 
   test("keeps a queued message of the user", async () => {
     const sdk = createSdk({ queuedMessages: [{ ...placeholder, originPluginId: null }] })
+    await expect(completeEmptyThread(sdk, PLUGIN_ID, "thr_new", worktree)).rejects.toThrow(
+      "found 0",
+    )
+    expect(sdk.threads.queuedMessages.delete).not.toHaveBeenCalled()
+  })
+
+  test("keeps a message of the plugin with another text", async () => {
+    const sdk = createSdk({
+      queuedMessages: [{ ...placeholder, content: [{ type: "text", text: "Run the tests" }] }],
+    })
     await expect(completeEmptyThread(sdk, PLUGIN_ID, "thr_new", worktree)).rejects.toThrow(
       "found 0",
     )
