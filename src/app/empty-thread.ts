@@ -19,6 +19,8 @@ export type EmptyThreadSdk = {
 
 type EnvironmentSelection = NonNullable<ComposerSelection["environment"]>
 
+type ProjectSource = Awaited<ReturnType<EmptyThreadSdk["projects"]["get"]>>["sources"][number]
+
 type QueuedMessage = Awaited<
   ReturnType<EmptyThreadSdk["threads"]["queuedMessages"]["list"]>
 >[number]
@@ -218,9 +220,7 @@ async function findEnvironmentAtPath(
   const isExistingWorktree = provider.id === WORKTREE_PROVIDER_ID && inputs.kind === "existing"
   if (!isCheckout && !isExistingWorktree) return null
   const project = await sdk.projects.get({ projectId })
-  const source = project.sources.find(candidate =>
-    hostId === undefined ? candidate.isDefault : candidate.hostId === hostId,
-  )
+  const source = findProjectSource(project.sources, hostId)
   if (source === undefined) return null
   const path = typeof inputs.path === "string" ? inputs.path : source.path
   const [environment] = await sdk.environments.list({
@@ -238,6 +238,16 @@ async function findEnvironmentAtPath(
     )
   }
   return environment.id
+}
+
+/** Finds the project's checkout on the machine that the composer selects: the one on `hostId`, or, with no machine selected, the one where bb creates the environment. */
+function findProjectSource(
+  sources: ProjectSource[],
+  hostId: string | undefined,
+): ProjectSource | undefined {
+  if (hostId !== undefined) return sources.find(source => source.hostId === hostId)
+  // bb falls back to the first checkout when the project has no default one.
+  return sources.find(source => source.isDefault) ?? sources[0]
 }
 
 function toMessage(error: unknown): string {

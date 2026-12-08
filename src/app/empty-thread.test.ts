@@ -10,8 +10,9 @@ import {
 
 const PLUGIN_ID = "empty-thread"
 
-/** A fake SDK with a project checked out at /repo on host_a, whose calls the tests inspect. */
+/** A fake SDK, by default with a project checked out at /repo on host_a, whose calls the tests inspect. */
 function createSdk({
+  projectSources = [{ hostId: "host_a", path: "/repo", isDefault: true }],
   environmentsAtPath = [] as { id: string }[],
   environmentStatuses = ["ready"] as (string | Error)[],
   queuedMessages = [] as {
@@ -40,7 +41,7 @@ function createSdk({
       list: vi.fn(async () => environmentsAtPath),
     },
     projects: {
-      get: vi.fn(async () => ({ sources: [{ hostId: "host_a", path: "/repo", isDefault: true }] })),
+      get: vi.fn(async () => ({ sources: projectSources })),
     },
     threads: {
       spawn: vi.fn(async () => {
@@ -110,6 +111,21 @@ describe("createPendingThread", () => {
     expect(sdk.threads.spawn).toHaveBeenCalledWith(
       expect.objectContaining({ environment: { type: "reuse", environmentId: "env_checkout" } }),
     )
+  })
+
+  test("joins the environment of the first checkout of a project without a default one", async () => {
+    const sdk = createSdk({
+      projectSources: [
+        { hostId: "host_a", path: "/repo", isDefault: false },
+        { hostId: "host_b", path: "/other/repo", isDefault: false },
+      ],
+      environmentsAtPath: [{ id: "env_checkout" }],
+    })
+    await createPendingThread(sdk, checkout)
+    expect(sdk.environments.list).toHaveBeenCalledWith(
+      expect.objectContaining({ hostId: "host_a", path: "/repo" }),
+    )
+    expect(sdk.environments.experimental_create).not.toHaveBeenCalled()
   })
 
   test("creates a project checkout environment that does not exist yet", async () => {
