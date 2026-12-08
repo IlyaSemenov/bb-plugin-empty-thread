@@ -15,6 +15,7 @@ import { cn } from "./ui/utils"
 import { WithTooltip } from "./with-tooltip"
 
 const LABEL = "Create empty thread"
+const CREATING_LABEL = "Creating empty thread…"
 
 /** Creates a thread with the composer's selections, without a message to the agent, and opens it. */
 export function CreateButton() {
@@ -35,6 +36,7 @@ export function CreateButton() {
     composer.isSubmitting ||
     composer.selection?.environment === undefined ||
     composer.selection.model === undefined
+  const label = isCreating ? CREATING_LABEL : LABEL
 
   async function create() {
     // The user may change the pickers while the environment is set up.
@@ -62,10 +64,10 @@ export function CreateButton() {
   }
 
   return (
-    <WithTooltip text={LABEL}>
+    <WithTooltip text={label}>
       <button
         type="button"
-        aria-label={LABEL}
+        aria-label={label}
         disabled={disabled}
         onClick={() => void create()}
         className={cn(
@@ -73,7 +75,11 @@ export function CreateButton() {
           "hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
         )}
       >
-        <Icon name="MessageSquarePlus" className="size-4" aria-hidden />
+        {isCreating ? (
+          <Icon name="Spinner" className="size-4 animate-spin" aria-hidden />
+        ) : (
+          <Icon name="MessageSquarePlus" className="size-4" aria-hidden />
+        )}
       </button>
     </WithTooltip>
   )
