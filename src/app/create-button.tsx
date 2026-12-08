@@ -10,6 +10,7 @@ import {
 } from "@get-bb/plugin-sdk/app"
 import { useEffect, useRef, useState } from "react"
 
+import { isSelectionComplete } from "./composer-selection"
 import { completeEmptyThread, createPendingThread } from "./empty-thread"
 import { cn } from "./ui/utils"
 import { WithTooltip } from "./with-tooltip"
@@ -31,11 +32,7 @@ export function CreateButton() {
       isMounted.current = false
     }
   }, [])
-  const disabled =
-    isCreating ||
-    composer.isSubmitting ||
-    composer.selection?.environment === undefined ||
-    composer.selection.model === undefined
+  const disabled = isCreating || composer.isSubmitting || !isSelectionComplete(composer.selection)
   const label = isCreating ? CREATING_LABEL : LABEL
 
   async function create() {

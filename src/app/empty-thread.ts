@@ -5,6 +5,8 @@
 
 import type { ComposerSelection, PluginBrowserBbSdk } from "@get-bb/plugin-sdk/app"
 
+import { isSelectionComplete } from "./composer-selection"
+
 /** The parts of bb's SDK that creating an empty thread uses. */
 export type EmptyThreadSdk = {
   environments: Pick<
@@ -53,10 +55,10 @@ export async function createPendingThread(
   sdk: EmptyThreadSdk,
   selection: ComposerSelection | null,
 ): Promise<string> {
-  const { projectId, environment: environmentSelection, model } = selection ?? {}
-  if (projectId === undefined || environmentSelection === undefined || model === undefined) {
+  if (!isSelectionComplete(selection)) {
     throw new Error("Choose a project, an environment, and a model first.")
   }
+  const { projectId, environment: environmentSelection, model } = selection
   const environment = await resolveEnvironment(sdk, projectId, environmentSelection)
   // bb refuses a thread that joins an environment still being set up.
   if (environment.created) await waitUntilReady(sdk, environment.id)
@@ -64,11 +66,11 @@ export async function createPendingThread(
     const thread = await sdk.threads.spawn({
       projectId,
       environment: { type: "reuse", environmentId: environment.id },
-      providerId: selection?.providerId,
+      providerId: selection.providerId,
       model,
-      reasoningLevel: selection?.reasoningLevel,
-      serviceTier: selection?.serviceTier,
-      permissionMode: selection?.permissionMode,
+      reasoningLevel: selection.reasoningLevel,
+      serviceTier: selection.serviceTier,
+      permissionMode: selection.permissionMode,
       prompt: PLACEHOLDER_PROMPT,
       sendAt: PLACEHOLDER_SEND_AT,
     })

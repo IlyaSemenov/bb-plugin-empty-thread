@@ -249,6 +249,15 @@ describe("createPendingThread", () => {
     expect(sdk.environments.delete).not.toHaveBeenCalled()
   })
 
+  test("refuses to create a thread without a project", async () => {
+    const sdk = createSdk()
+    await expect(createPendingThread(sdk, { ...checkout, projectId: undefined })).rejects.toThrow(
+      "Choose a project",
+    )
+    expect(sdk.projects.get).not.toHaveBeenCalled()
+    expect(sdk.threads.spawn).not.toHaveBeenCalled()
+  })
+
   test("refuses a new machine", async () => {
     const sdk = createSdk()
     const selection = select({
